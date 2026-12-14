@@ -23,9 +23,9 @@
 6. **Màn `"Lịch của tôi"` hiển thị thẻ lịch kèm nhãn trạng thái:** Mỗi thẻ lịch của `Nam` hiển thị tiêu đề cuộc họp, tên phòng, ngày giờ dạng `DD/MM/YYYY · HH:MM–HH:MM`, và nhãn trạng thái dạng pill: `"Đã đặt"` (tông xanh lá nhạt) hoặc `"Đã hủy"` (tông xám nhạt).
 7. **Hủy lịch chỉ đổi trạng thái sang đã hủy, không xóa dòng:** Khi hủy lịch, backend cập nhật trạng thái bản ghi trong bảng `bookings` (ví dụ cột `status` từ `'active'` sang `'cancelled'`), tuyệt đối không dùng `DELETE` để xóa bản ghi khỏi DB. Lịch đã hủy vẫn hiển thị trong `"Lịch của tôi"` với nhãn `"Đã hủy"`, không còn nút `"Hủy lịch"`, và không chặn việc đặt trùng khung giờ sau đó.
 8. **Xác nhận trước khi hủy lịch:** Khi bấm nút `"Hủy lịch"`, giao diện phải hỏi lại xác nhận từ người dùng trước khi thực hiện hủy; nếu người dùng từ chối/đóng xác nhận thì lịch giữ nguyên trạng thái `"Đã đặt"`.
-9. **Ngôn ngữ hiển thị và thông báo hoàn toàn bằng tiếng Việt:** Toàn bộ tiêu đề, nhãn, nút bấm, trạng thái, thông báo thành công và thông báo lỗi cho người dùng phải viết bằng tiếng Việt có dấu, rõ ràng.
+9. **Ngôn ngữ hiển thị và thông báo hoàn toàn bằng tiếng Việt:** Toàn bộ tiêu đề, nhãn, nút bấm, trạng thái, thông báo thành công (sau khi đặt phòng lẫn sau khi hủy lịch) và thông báo lỗi cụ thể (như để trống nội dung, giờ kết thúc không sau giờ bắt đầu, trùng lịch) phải viết bằng tiếng Việt có dấu, rõ ràng; chặn lỗi nhập liệu cơ bản ở client trước khi gửi API.
 10. **Không thêm, sửa, xóa phòng họp:** Danh sách phòng do bộ phận hành chính quản lý cố định; ứng dụng không cung cấp giao diện hay API để tạo mới, chỉnh sửa hoặc xóa phòng họp.
-11. **Một người dùng thử duy nhất là `Nam`, chưa làm đăng nhập:** Không tạo màn hình đăng nhập và không thêm bộ chuyển đổi người dùng (user switcher); mọi thao tác đặt phòng và danh sách `"Lịch của tôi"` mặc định dùng `owner = 'Nam'`.
+11. **Một người dùng thử duy nhất là `Nam`, chưa làm đăng nhập:** Không tạo màn hình đăng nhập và không thêm bộ chuyển đổi người dùng (user switcher); mọi thao tác đặt phòng và danh sách `"Lịch của tôi"` cố định dùng `owner = 'Nam'`. Ở backend, API tạo lịch và hủy lịch phải kiểm tra `owner === 'Nam'` (từ chối bằng HTTP `403` nếu thao tác trên lịch không thuộc `Nam`).
 12. **Tham chiếu ảnh thiết kế nhưng không chép dữ liệu giả từ mockup:** Bám sát bố cục và thành phần trực quan trong `docs/design/rooms.png` và `docs/design/my-bookings.png`, nhưng tuyệt đối không chép tên lịch/dữ liệu giả trong ảnh mockup (ví dụ `"Ôn tập sprint"`) vào mã nguồn hoặc dữ liệu seed của DB.
 
 ---
@@ -47,7 +47,7 @@
 
 ## 4. Quy ước mã nguồn, dữ liệu & những điều không được thay đổi
 
-- **Quy ước lập trình:** Dùng React functional components (`.jsx`), ESM (`"type": "module"`), không cài thêm thư viện ngoài không cần thiết nếu React và Node chuẩn đáp ứng đủ.
+- **Quy ước lập trình:** Dùng React functional components (`.jsx`), ESM (`"type": "module"`), không cài thêm thư viện ngoài không cần thiết nếu React và Node chuẩn đáp ứng đủ. Mọi trường nhập liệu trong biểu mẫu (`input`, `select`) phải có thuộc tính `id` và `name` liên kết với `<label htmlFor>` để đảm bảo khả năng truy cập (Accessibility). Khi điều hướng bằng `history.pushState`, cần lắng nghe cả `hashchange` và `popstate`.
 - **Dữ liệu & API:**
   - Giữ nguyên 3 phòng seed (`Phòng Sen` 6 người, `Phòng Trúc` 10 người, `Phòng Mai` 20 người) và 3 lịch seed ban đầu trong `server/db.js`.
   - Khi bổ sung cột trạng thái (như `status TEXT NOT NULL DEFAULT 'active'`) vào bảng `bookings`, phải tương thích cả với DB mới lẫn DB đã tồn tại (migration an toàn nếu cần).

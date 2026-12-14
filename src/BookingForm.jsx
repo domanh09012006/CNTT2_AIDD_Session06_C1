@@ -61,6 +61,23 @@ export default function BookingForm({preset = null}) {
 
   const submit = async (event) => {
     event.preventDefault();
+    const trimmedTitle = form.title.trim();
+    if (!trimmedTitle) {
+      setIsError(true);
+      setMessage('Vui lòng nhập nội dung cuộc họp');
+      return;
+    }
+    if (!form.date || !form.startTime || !form.endTime) {
+      setIsError(true);
+      setMessage('Vui lòng chọn đầy đủ ngày và khung giờ');
+      return;
+    }
+    if (form.endTime <= form.startTime) {
+      setIsError(true);
+      setMessage('Giờ kết thúc phải sau giờ bắt đầu');
+      return;
+    }
+
     setSubmitting(true);
     setMessage('');
     setIsError(false);
@@ -68,7 +85,7 @@ export default function BookingForm({preset = null}) {
       const response = await fetch('/api/bookings', {
         method: 'POST',
         headers: {'content-type': 'application/json'},
-        body: JSON.stringify(form),
+        body: JSON.stringify({...form, title: trimmedTitle}),
       });
       const result = await response.json();
       if (response.ok) {
@@ -91,26 +108,32 @@ export default function BookingForm({preset = null}) {
     <section className="page-section">
       <h1 className="page-title">Đặt phòng</h1>
       <form className="card form-card" onSubmit={submit}>
-        <label className="form-field">
-          <span className="field-label">Phòng</span>
-          <select className="field-control" {...field('roomId')}>
+        <div className="form-field">
+          <label className="field-label" htmlFor="booking-room">
+            Phòng
+          </label>
+          <select id="booking-room" name="roomId" className="field-control" {...field('roomId')}>
             {rooms.map((room) => (
               <option key={room.id} value={room.id}>
                 {room.name}
               </option>
             ))}
           </select>
-        </label>
+        </div>
 
-        <label className="form-field">
-          <span className="field-label">Nội dung</span>
+        <div className="form-field">
+          <label className="field-label" htmlFor="booking-title">
+            Nội dung
+          </label>
           <input
+            id="booking-title"
+            name="title"
             className="field-control"
             type="text"
             placeholder="Nhập nội dung cuộc họp"
             {...field('title')}
           />
-        </label>
+        </div>
 
         <div className="form-field">
           <label className="field-label" htmlFor="booking-date">
@@ -118,23 +141,41 @@ export default function BookingForm({preset = null}) {
           </label>
           <DatePicker
             id="booking-date"
+            name="date"
             value={form.date}
             onChange={(nextDate) => setForm((prev) => ({...prev, date: nextDate}))}
             className="field-control date-picker-input"
             ariaLabel="Chọn ngày đặt phòng"
+            showIcon
           />
         </div>
 
         <div className="form-row">
-          <label className="form-field">
-            <span className="field-label">Từ</span>
-            <input className="field-control" type="time" {...field('startTime')} />
-          </label>
+          <div className="form-field">
+            <label className="field-label" htmlFor="booking-start-time">
+              Từ
+            </label>
+            <input
+              id="booking-start-time"
+              name="startTime"
+              className="field-control"
+              type="time"
+              {...field('startTime')}
+            />
+          </div>
 
-          <label className="form-field">
-            <span className="field-label">Đến</span>
-            <input className="field-control" type="time" {...field('endTime')} />
-          </label>
+          <div className="form-field">
+            <label className="field-label" htmlFor="booking-end-time">
+              Đến
+            </label>
+            <input
+              id="booking-end-time"
+              name="endTime"
+              className="field-control"
+              type="time"
+              {...field('endTime')}
+            />
+          </div>
         </div>
 
         <div className="form-actions">

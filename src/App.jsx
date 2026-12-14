@@ -23,9 +23,13 @@ export default function App() {
   const [bookingPreset, setBookingPreset] = useState(null);
 
   useEffect(() => {
-    const onHashChange = () => setActiveTab(getTabFromHash());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    const syncTabFromUrl = () => setActiveTab(getTabFromHash());
+    window.addEventListener('hashchange', syncTabFromUrl);
+    window.addEventListener('popstate', syncTabFromUrl);
+    return () => {
+      window.removeEventListener('hashchange', syncTabFromUrl);
+      window.removeEventListener('popstate', syncTabFromUrl);
+    };
   }, []);
 
   const navigate = (tabId) => {

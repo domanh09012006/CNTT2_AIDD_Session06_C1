@@ -2,6 +2,7 @@ import {createServer} from 'node:http';
 import {pathToFileURL} from 'node:url';
 import {db} from './db.js';
 
+const CURRENT_USER = 'Nam';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
 
@@ -104,13 +105,19 @@ export const handleRequest = async (request, response) => {
       return send(response, 400, {error: 'Dữ liệu gửi lên không hợp lệ'});
     }
     const roomId = Number(payload.roomId);
-    const owner = String(payload.owner ?? 'Nam').trim();
+    const owner = String(payload.owner ?? CURRENT_USER).trim();
     const title = String(payload.title ?? '').trim();
     const date = String(payload.date ?? '').trim();
     const startTime = String(payload.startTime ?? '').trim();
     const endTime = String(payload.endTime ?? '').trim();
 
-    if (!Number.isInteger(roomId) || roomId <= 0 || !owner || !title || !DATE_RE.test(date) || !TIME_RE.test(startTime) || !TIME_RE.test(endTime)) {
+    if (owner !== CURRENT_USER) {
+      return send(response, 403, {error: `Chỉ hỗ trợ đặt phòng cho người dùng ${CURRENT_USER}`});
+    }
+    if (!title) {
+      return send(response, 400, {error: 'Vui lòng nhập nội dung cuộc họp'});
+    }
+    if (!Number.isInteger(roomId) || roomId <= 0 || !DATE_RE.test(date) || !TIME_RE.test(startTime) || !TIME_RE.test(endTime)) {
       return send(response, 400, {error: 'Thông tin chưa hợp lệ'});
     }
     if (endTime <= startTime) {
@@ -157,9 +164,12 @@ export const handleRequest = async (request, response) => {
     if (!Number.isInteger(bookingId) || bookingId <= 0) {
       return send(response, 400, {error: 'Mã lịch đặt không hợp lệ'});
     }
-    const existing = db.prepare('SELECT id, status FROM bookings WHERE id = ?').get(bookingId);
+    const existing = db.prepare('SELECT id, owner, status FROM bookings WHERE id = ?').get(bookingId);
     if (!existing) {
       return send(response, 404, {error: 'Không tìm thấy lịch đặt phòng'});
+    }
+    if (existing.owner !== CURRENT_USER) {
+      return send(response, 403, {error: 'Bạn chỉ có thể hủy lịch đặt của mình'});
     }
     if (existing.status === 'cancelled') {
       return send(response, 409, {error: 'Lịch đặt này đã được hủy trước đó'});

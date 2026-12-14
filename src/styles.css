@@ -141,6 +141,12 @@ select {
   pointer-events: none;
 }
 
+.date-picker-icon {
+  pointer-events: none;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
 .date-picker-native {
   position: absolute;
   inset: 0;
@@ -338,6 +344,19 @@ select {
 .state-message-error {
   color: var(--brand);
   font-weight: 500;
+}
+
+.feedback-banner {
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.94rem;
+  font-weight: 500;
+}
+
+.feedback-banner-success {
+  background-color: var(--status-active-bg);
+  color: var(--status-active-text);
 }
 
 /* Confirmation Modal */

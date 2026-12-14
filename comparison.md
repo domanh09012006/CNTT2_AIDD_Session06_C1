@@ -162,3 +162,34 @@ Dù Lượt B tuân thủ tốt hầu hết 12 quyết định ngay từ lần c
 1. **AI Agent vẫn viết code sạch và chạy tốt ngay cả khi thiếu `AGENTS.md`, nhưng sẽ tự suy diễn sai các quyết định nghiệp vụ nội bộ:** Ở Lượt A, Agent tự chọn màu xanh dương phổ biến, tự xóa hẳn bản ghi khi hủy và tự thêm dropdown đổi user — tất cả đều hợp lý về mặt kỹ thuật chung nhưng sai hoàn toàn với yêu cầu thực tế của nhóm.
 2. **Ảnh thiết kế đặt trong `docs/design/` và tham chiếu rõ trong `AGENTS.md` tạo khác biệt rất lớn về UI/UX:** Lượt B bám sát bố cục, phân cấp thị giác và ngôn ngữ thiết kế của nhóm ngay từ lần sinh code đầu tiên mà không cần nhắc thêm trong prompt.
 3. **Quy ước càng cụ thể, kiểm chứng được thì độ lệch càng nhỏ — nhưng vẫn cần bước QA & hoàn thiện quy ước:** Những chi tiết không được nêu tường minh ở tầng API (như ràng buộc `owner = 'Nam'` trên endpoint hủy lịch hay thông báo phản hồi sau khi hủy) dễ bị bỏ sót; kiểm thử thực tế giúp phát hiện và khép kín vòng lặp cải tiến `AGENTS.md`.
+
+---
+
+## 10. Kết quả sau khi sửa lỗi
+
+Tất cả 5 sai lệch / điểm chưa hoàn thiện ghi nhận ở Mục 8 đã được tái hiện, sửa triệt để trong `app-b` (giữ nguyên hoàn toàn mã nguồn `app-a` và bộ ảnh thực nghiệm ban đầu), đồng thời bổ sung làm rõ quy ước vào `AGENTS.md`:
+
+| Lỗi ban đầu | Nguyên nhân | Cách sửa | Quy ước bổ sung | Kết quả kiểm tra lại |
+|---|---|---|---|---|
+| API `PATCH /api/bookings/:id/cancel` hủy được lịch của người khác (`Hà`, `id=3` trả `200`) và `POST /api/bookings` cho phép gửi `owner` tùy ý | `server/index.js` chưa đối chiếu `owner === 'Nam'` ở tầng API vì quy ước ban đầu mới nêu chung ở mức người dùng thử | Khóa `CURRENT_USER = 'Nam'` trong `server/index.js`; trả `403` (`"Bạn chỉ có thể hủy lịch đặt của mình"` / `"Chỉ hỗ trợ đặt phòng cho người dùng Nam"`) nếu thao tác ngoài `Nam` | Bổ sung rõ vào QĐ-11 trong `AGENTS.md`: backend phải kiểm tra `owner === 'Nam'` và trả HTTP `403` khi vi phạm | **Đạt:** `PATCH /api/bookings/3/cancel` và `POST` với `owner: 'Hà'` trả `403`; đặt/hủy lịch của `Nam` vẫn hoạt động `201`/`200` |
+| Sau khi hủy lịch thành công trên `"Lịch của tôi"` không có thông báo phản hồi cho người dùng | `MyBookingsPage.jsx` chỉ đóng modal và tải lại danh sách mà chưa lưu trạng thái thông báo | Bổ sung banner thông báo `role="status"` hiển thị `Đã hủy lịch "<tên cuộc họp>"` ngay sau khi xác nhận hủy thành công | Làm rõ QĐ-09 trong `AGENTS.md`: phải có thông báo tiếng Việt sau cả thao tác đặt phòng lẫn hủy lịch | **Đạt:** Hiện banner xanh `Đã hủy lịch "Họp kế hoạch Q1"` ngay phía trên lưới thẻ sau khi hủy |
+| Để trống ô `"Nội dung"` vẫn gửi `POST /api/bookings` gây lỗi `400` chung chung `"Thông tin chưa hợp lệ"`; DevTools báo cảnh báo form thiếu `id`/`name` | `BookingForm.jsx` chưa validate client-side và các thẻ `<select>`, `<input>` chưa gắn `id`/`name` | Thêm client-side validation tiếng Việt (`"Vui lòng nhập nội dung cuộc họp"`, `"Giờ kết thúc phải sau giờ bắt đầu"`), cụ thể hóa lỗi `400` ở backend, và gắn đủ `id`/`name` + `<label htmlFor>` cho mọi trường | Làm rõ QĐ-09 và bổ sung quy ước Accessibility (`id`/`name` cho mọi trường biểu mẫu) ở Mục 4 của `AGENTS.md` | **Đạt:** Để trống tiêu đề báo `"Vui lòng nhập nội dung cuộc họp"` ngay ở client (`0` request `400`); `0` cảnh báo Accessibility trên Chrome DevTools |
+| Ô chọn ngày trong màn `"Đặt phòng"` trông giống ô chữ thường, thiếu dấu hiệu chọn ngày | `DatePicker.jsx` ẩn `<input type="date">` bằng `opacity: 0` để giữ định dạng `DD/MM/YYYY` nên mất icon lịch mặc định | Thêm biểu tượng lịch SVG sắc nét (prop `showIcon`) cho `DatePicker` trên màn `"Đặt phòng"` mà vẫn giữ nguyên kiểu pill tối giản trên `"Phòng họp"` | Giữ nguyên chuẩn hiển thị `DD/MM/YYYY` trong QĐ-04 và tăng khả năng nhận diện trên biểu mẫu | **Đạt:** Biểu tượng lịch hiển thị rõ ở bên phải ô ngày trên `"Đặt phòng"`, click chọn ngày hoạt động ổn định |
+| `App.jsx` dùng `history.pushState` nhưng chỉ lắng nghe sự kiện `hashchange` | Thiếu listener `popstate` khi điều hướng lịch sử trình duyệt | Lắng nghe đồng thời cả `hashchange` và `popstate` trong `App.jsx` | Bổ sung vào quy ước lập trình ở Mục 4 của `AGENTS.md` | **Đạt:** Nút Back/Forward trên trình duyệt đồng bộ mượt giữa `#book`, `#rooms`, `#my-bookings` |
+
+**Kết quả đánh giá `app-b` sau khi sửa lỗi:** **12 / 12 (100%)** quyết định trong `AGENTS.md` ở trạng thái **Đạt**, `npm run build` thành công (`924ms`), **0 lỗi JS console**, **0 cảnh báo Accessibility**.
+
+### Ảnh chụp phiên bản `app-b` sau khi sửa lỗi (`1440×900`)
+
+- Màn `"Đặt phòng"` (đã có biểu tượng lịch ở ô chọn ngày và đầy đủ `id`/`name`):
+
+![Màn Đặt phòng app-b sau khi sửa lỗi](docs/comparison/after-fix/book.png)
+
+- Màn `"Phòng họp"` (ổn định theo đúng thiết kế):
+
+![Màn Phòng họp app-b sau khi sửa lỗi](docs/comparison/after-fix/rooms.png)
+
+- Màn `"Lịch của tôi"` sau khi hủy `"Họp kế hoạch Q1"` (đã có banner xác nhận tiếng Việt + giữ bản ghi ở trạng thái `"Đã hủy"`):
+
+![Màn Lịch của tôi app-b sau khi sửa lỗi](docs/comparison/after-fix/my-bookings-after-cancel.png)
+

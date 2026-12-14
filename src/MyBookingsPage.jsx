@@ -8,6 +8,7 @@ export default function MyBookingsPage() {
   const [confirmBooking, setConfirmBooking] = useState(null);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
   const loadBookings = async (signal) => {
     setLoading(true);
@@ -58,7 +59,9 @@ export default function MyBookingsPage() {
       if (!response.ok) {
         throw new Error(result.error || 'Hủy lịch không thành công');
       }
+      const cancelledTitle = confirmBooking.title;
       setConfirmBooking(null);
+      setSuccessMessage(`Đã hủy lịch "${cancelledTitle}"`);
       await loadBookings();
     } catch (err) {
       setCancelError(err.message || 'Không thể hủy lịch. Vui lòng thử lại.');
@@ -80,6 +83,12 @@ export default function MyBookingsPage() {
       {error && (
         <p role="alert" className="state-message state-message-error">
           {error}
+        </p>
+      )}
+
+      {successMessage && (
+        <p role="status" className="feedback-banner feedback-banner-success">
+          {successMessage}
         </p>
       )}
 
